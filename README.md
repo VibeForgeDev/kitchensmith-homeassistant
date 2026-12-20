@@ -124,6 +124,6 @@ cd frontend && npm ci && npm test && npm run build              # builds custom_
 The built bundle is checked in, because HACS installs `custom_components/kitchensmith` as it is. The panel's and cards'
 websocket commands are in `docs/WEBSOCKET.md`. The PC's side is KitchenSmith's `/api/ha/v1`.
 
-## Licence
+## License
 
 All rights reserved; see [LICENSE](LICENSE).
