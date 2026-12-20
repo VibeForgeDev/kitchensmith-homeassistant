@@ -12,6 +12,8 @@ from custom_components.kitchensmith.api import (
     NotFound,
     NotMainPc,
     NotSetUp,
+    OLDER_PC,
+    OlderPc,
     base_url,
 )
 from homeassistant.core import HomeAssistant
@@ -55,6 +57,24 @@ async def test_refusals(hass: HomeAssistant, aioclient_mock, status, body, error
         await _api(hass).info()
     if body:
         assert str(raised.value) == body["error"]
+
+
+async def test_planning_a_meal_on_an_older_pc_says_to_update(hass: HomeAssistant, aioclient_mock):
+    aioclient_mock.post(f"{BASE}/meals", json={"ok": True, "status": "added", "date": "2026-12-20", "slot": "Dinner"})
+    assert (await _api(hass).plan_meal("2026-12-20", "Dinner", 7, "4"))["status"] == "added"
+    assert aioclient_mock.mock_calls[0][2] == {"date": "2026-12-20", "slot": "Dinner", "recipe_id": 7, "servings": "4"}
+
+    for status in (404, 405):
+        aioclient_mock.clear_requests()
+        aioclient_mock.post(f"{BASE}/meals", status=status, text="")
+        with pytest.raises(OlderPc) as raised:
+            await _api(hass).plan_meal("2026-12-20", "Dinner", 7)
+        assert str(raised.value) == OLDER_PC
+    # A KitchenSmith refusal stays itself.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{BASE}/meals", status=404, json={"ok": False, "code": "not_found", "error": "Gone."})
+    with pytest.raises(NotFound):
+        await _api(hass).plan_meal("2026-12-20", "Dinner", 7)
 
 
 async def test_no_answer_is_cannot_connect(hass: HomeAssistant, aioclient_mock):

@@ -26,6 +26,7 @@ NOT_LOADED = "KitchenSmith isn't set up in Home Assistant."
 UNAVAILABLE = "The KitchenSmith PC isn't answering. Try again when it's on."
 
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+SLOTS = ("Breakfast", "Lunch", "Dinner")
 _ENTRY = vol.Optional("entry_id")
 _ID = vol.All(vol.Coerce(int), vol.Range(min=1))
 _NAME = vol.All(str, vol.Length(max=200))
@@ -131,6 +132,24 @@ async def ws_meals(hass, connection, msg, entry):
             raise KitchenSmithError(UNAVAILABLE)
         meals = runtime.meals.data
     return _signed_meals(hass, connection, entry, meals)
+
+
+@_command(
+    {
+        vol.Required("type"): "kitchensmith/meals/add",
+        vol.Required("date"): vol.All(str, vol.Match(DATE)),
+        vol.Required("slot"): vol.In(SLOTS),
+        vol.Required("recipe_id"): _ID,
+        vol.Optional("servings"): _SERVINGS,
+    }
+)
+async def ws_meals_add(hass, connection, msg, entry):
+    runtime = entry.runtime_data
+    try:
+        result = await runtime.api.plan_meal(msg["date"], msg["slot"], msg["recipe_id"], msg.get("servings"))
+    finally:
+        await runtime.meals.async_refresh()
+    return {"status": result.get("status"), "date": result.get("date"), "slot": result.get("slot")}
 
 
 @_command({vol.Required("type"): "kitchensmith/recipes"})
@@ -315,6 +334,7 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     for command in (
         ws_info,
         ws_meals,
+        ws_meals_add,
         ws_recipes,
         ws_recipe,
         ws_shopping,

@@ -1,7 +1,7 @@
 {
   "name": "kitchensmith-homeassistant-frontend",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "The KitchenSmith panel, cards and dashboard strategy for Home Assistant (built into custom_components/kitchensmith/frontend/kitchensmith.js).",
   "type": "module",
   "scripts": {

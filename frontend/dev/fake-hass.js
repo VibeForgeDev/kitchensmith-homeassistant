@@ -1,6 +1,6 @@
 // A fake `hass` answering the commands of docs/WEBSOCKET.md from fixtures.js, for the dev harness only.
 // ?offline makes the PC "not answer": reads and writes fail with `unavailable` and the subscription says so.
-import { summaries, recipe, meals, shoppingItems, pantryItems } from './fixtures.js';
+import { summaries, recipe, meals, added, shoppingItems, pantryItems } from './fixtures.js';
 
 export function fakeHass(options) {
   const offline = !!(options && options.offline);
@@ -44,6 +44,18 @@ export function fakeHass(options) {
       case 'kitchensmith/recipe': {
         const r = recipe(msg.recipe_id, msg.servings);
         return r ? Promise.resolve(r) : fail('not_found', 'There is no such recipe in KitchenSmith.');
+      }
+      case 'kitchensmith/meals/add': {
+        if (!recipe(msg.recipe_id, null)) return fail('not_found', 'There is no such recipe in KitchenSmith.');
+        const day = (added[msg.date] = added[msg.date] || {});
+        const ids = (day[msg.slot] = day[msg.slot] || []);
+        const fixed = meals().days.find(function (d) { return d.date === msg.date; });
+        const slot = fixed && fixed.slots.find(function (s) { return s.slot === msg.slot; });
+        const already = ids.indexOf(msg.recipe_id) >= 0 || (slot && slot.recipes.some(function (r) { return r.id === msg.recipe_id; }));
+        if (already) return Promise.resolve({ status: 'already_planned', date: msg.date, slot: msg.slot });
+        ids.push(msg.recipe_id);
+        setTimeout(function () { subscribers.forEach(function (cb) { cb({ connected: true, meals: meals() }); }); }, 50);
+        return Promise.resolve({ status: 'added', date: msg.date, slot: msg.slot });
       }
       case 'kitchensmith/shopping':
         return Promise.resolve(shoppingState());

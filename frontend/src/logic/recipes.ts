@@ -64,3 +64,16 @@ export function recipeRows(recipes: RecipeSummary[], category: string | null, se
   }
   return rows;
 }
+
+/**
+ * The plan-a-meal picker's matches: every word typed found in the recipe's name, category or subcategory, names that
+ * start with what was typed first, then A to Z.
+ */
+export function pickRecipes(recipes: RecipeSummary[], search: string): RecipeSummary[] {
+  const q = search.trim().toLowerCase();
+  const words = q.split(/\s+/).filter((w) => w);
+  const hay = (r: RecipeSummary) => [r.name, r.category || '', r.subcategory || ''].join(' ').toLowerCase();
+  const shown = words.length ? recipes.filter((r) => words.every((w) => hay(r).indexOf(w) >= 0)) : recipes.slice();
+  const starts = (r: RecipeSummary) => (q && r.name.toLowerCase().indexOf(q) === 0 ? 0 : 1);
+  return shown.sort((a, b) => starts(a) - starts(b) || a.name.localeCompare(b.name, undefined, NATURAL));
+}

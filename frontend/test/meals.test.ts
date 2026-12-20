@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, dayTone, localDate, shortDate, sortSlots, todaySlots, windowDays } from '../src/logic/meals.ts';
+import { addDays, clamp, dayTone, isDate, localDate, shortDate, sortSlots, todaySlots, windowDays } from '../src/logic/meals.ts';
 import type { Day, Meals, PlannedRecipe, Slot } from '../src/types.ts';
 
 function slot(name: string): Slot {
@@ -78,4 +78,14 @@ test("the compact today card always has Breakfast, Lunch and Dinner, empty when 
   assert.deepEqual(todaySlots(m, ['Dinner', 'Lunch']).map((s) => s.slot), ['Lunch', 'Dinner']);
   assert.deepEqual(todaySlots({ ...m, today: '2026-12-25' }, []).map((s) => s.recipes.length), [0, 0, 0]);
   assert.deepEqual(todaySlots(null, []).map((s) => s.recipes.length), [0, 0, 0]);
+});
+
+test('days are counted on the calendar, and only real dates are dates', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(addDays('2026-03-01', -1), '2026-02-28');
+  assert.equal(addDays('2026-12-20', 0), '2026-12-20');
+  assert.ok(isDate('2028-02-29'));
+  assert.ok(!isDate('2026-02-29'));
+  assert.ok(!isDate('2026-2-3'));
+  assert.ok(!isDate(''));
 });

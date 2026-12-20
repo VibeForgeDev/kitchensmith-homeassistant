@@ -18,6 +18,8 @@ from custom_components.kitchensmith.api import (
     NotFound,
     NotMainPc,
     NotSetUp,
+    OLDER_PC,
+    OlderPc,
 )
 from custom_components.kitchensmith.const import CONF_KEY, DOMAIN
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -65,6 +67,8 @@ class FakePc:
     def __init__(self) -> None:
         # KitchenSmith 2.0.8 and later say which recipes have a photo; False is an earlier PC.
         self.list_has_photo = True
+        # KitchenSmith 2.0.9 and later plan meals; False is an earlier PC.
+        self.plans_meals = True
         self.key: str | None = KEY
         self.main = True
         self.up = True
@@ -126,7 +130,7 @@ class FakePc:
         raise NotFound("There is no such item. It may have been removed on another device.")
 
     # The transport: KitchenSmithApi._request's signature.
-    async def request(self, method: str, path: str, *, body=None, params=None, raw=False) -> Any:
+    async def request(self, method: str, path: str, *, body=None, params=None, raw=False, newer=False) -> Any:
         self.calls.append((method, path, body))
         if not self.up:
             raise CannotConnect("The KitchenSmith PC isn't answering.")
@@ -163,11 +167,25 @@ class FakePc:
                 return self.shopping_json()
             if path == "/pantry":
                 return self.pantry_json()
+        if method == "POST" and path == "/meals":
+            return self._plan(body or {})
         if parts[0] == "shopping":
             return self._shopping(method, parts, body or {})
         if parts[0] == "pantry":
             return self._pantry(method, parts, body or {})
         raise AssertionError(f"unexpected {method} {path}")
+
+    def _plan(self, body: dict[str, Any]) -> Any:
+        if not self.plans_meals:
+            raise OlderPc(OLDER_PC)
+        if body.get("recipe_id") not in self.recipes:
+            raise NotFound("There is no such recipe in KitchenSmith.")
+        slots = self.plan.setdefault(date.fromisoformat(body["date"]), {})
+        ids = slots.setdefault(body["slot"], [])
+        if body["recipe_id"] in ids:
+            return {"ok": True, "status": "already_planned", "date": body["date"], "slot": body["slot"]}
+        ids.append(body["recipe_id"])
+        return {"ok": True, "status": "added", "date": body["date"], "slot": body["slot"]}
 
     def _shopping(self, method: str, parts: list[str], body: dict[str, Any]) -> Any:
         if method == "POST" and len(parts) == 1:

@@ -41,6 +41,13 @@ class BadRequest(KitchenSmithError):
     """The PC refused a value (400, 413, 415)."""
 
 
+OLDER_PC = "KitchenSmith on the PC is too old for this. Update it from KitchenSmith's Settings, then try again."
+
+
+class OlderPc(BadRequest):
+    """The PC answered a plain 404 or 405: its KitchenSmith predates the request."""
+
+
 def base_url(host: str, port: int) -> str:
     """The API's address; an IPv6 address goes in brackets."""
     try:
@@ -72,7 +79,9 @@ class KitchenSmithApi:
         body: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
         raw: bool = False,
+        newer: bool = False,
     ) -> Any:
+        """[newer]: the request came in a later KitchenSmith, so a plain 404 or 405 means the PC is too old for it."""
         headers = {"Authorization": f"Bearer {self._key}", "Accept": "application/json"}
         try:
             async with self._session.request(
@@ -95,7 +104,7 @@ class KitchenSmithApi:
                     problem = await resp.json(content_type=None)
                 except ValueError:
                     problem = None
-                raise _refusal(resp.status, problem)
+                raise _refusal(resp.status, problem, newer)
         except KitchenSmithError:
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as err:
@@ -130,6 +139,13 @@ class KitchenSmithApi:
         return await self._request("GET", "/pantry")
 
     # The shopping list.
+    # The meal plan (KitchenSmith 2.0.9): adds only, beside what the slot holds.
+    async def plan_meal(self, date: str, slot: str, recipe_id: int, servings: str | None = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"date": date, "slot": slot, "recipe_id": int(recipe_id)}
+        if servings:
+            body["servings"] = servings
+        return await self._request("POST", "/meals", body=body, newer=True)
+
     async def shopping_add(self, fields: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/shopping", body=fields)
 
@@ -165,7 +181,7 @@ class KitchenSmithApi:
         return await self._request("DELETE", f"/pantry/{int(item_id)}")
 
 
-def _refusal(status: int, problem: Any) -> KitchenSmithError:
+def _refusal(status: int, problem: Any, newer: bool = False) -> KitchenSmithError:
     """The PC's refusal ({"ok": false, "code", "error"}) as an exception carrying its sentence."""
     code = problem.get("code") if isinstance(problem, dict) else None
     message = problem.get("error") if isinstance(problem, dict) else None
@@ -181,4 +197,7 @@ def _refusal(status: int, problem: Any) -> KitchenSmithError:
         return NotFound(message)
     if status in (400, 413, 415) and message:
         return BadRequest(message)
+    if newer and status in (404, 405) and message is None:
+        # Not a KitchenSmith refusal to a request a later KitchenSmith added: this PC's version has no such route.
+        return OlderPc(OLDER_PC)
     return CannotConnect(f"The KitchenSmith PC answered with an error ({status}).")

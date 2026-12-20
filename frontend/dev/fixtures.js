@@ -96,6 +96,9 @@ function iso(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+/** Meals planned in the harness (date -> slot -> recipe ids), on top of the fixed plan. */
+export const added = {};
+
 export function meals() {
   const today = new Date();
   const days = [];
@@ -118,7 +121,7 @@ export function meals() {
       date: iso(d),
       weekday: d.toLocaleDateString('en-US', { weekday: 'long' }),
       is_today: off === 0,
-      slots: plan[String(off)].map(function (s) {
+      slots: withAdded(iso(d), plan[String(off)]).map(function (s) {
         const recipes = s[1].map(function (id) {
           const r = recipe(id, null);
           r.meal_id = mealId++;
@@ -130,6 +133,16 @@ export function meals() {
     });
   }
   return { from: days[0].date, to: days[days.length - 1].date, today: days[2].date, days: days };
+}
+
+function withAdded(date, fixed) {
+  const more = added[date] || {};
+  const slots = fixed.map(function (s) { return [s[0], s[1].concat(more[s[0]] || [])]; });
+  Object.keys(more).forEach(function (slot) {
+    if (!slots.some(function (s) { return s[0] === slot; })) slots.push([slot, more[slot].slice()]);
+  });
+  const order = ['Breakfast', 'Lunch', 'Dinner'];
+  return slots.sort(function (a, b) { return order.indexOf(a[0]) - order.indexOf(b[0]); });
 }
 
 export const shoppingItems = [

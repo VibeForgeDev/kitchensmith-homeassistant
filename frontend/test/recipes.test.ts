@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categoriesOf, recipeRows, sortCategories } from '../src/logic/recipes.ts';
+import { categoriesOf, recipeRows, sortCategories, pickRecipes } from '../src/logic/recipes.ts';
 import type { RecipeSummary } from '../src/types.ts';
 
 const recipes: RecipeSummary[] = [
@@ -41,4 +41,20 @@ test('names with numbers sort naturally', () => {
     '',
   );
   assert.deepEqual(rows.map((r) => r.label), ['Soup', 'stew 2', 'Stew 10']);
+});
+
+test('the plan-a-meal picker finds every word typed, names that start with it first', () => {
+  const rs = [
+    { id: 1, name: 'Chicken Soup', category: 'Soup', subcategory: null },
+    { id: 2, name: 'Roast Chicken', category: 'Dinner', subcategory: 'Poultry' },
+    { id: 3, name: 'chicken 10 ways', category: null, subcategory: null },
+    { id: 4, name: 'Chicken 2 ways', category: null, subcategory: null },
+    { id: 5, name: 'Tomato Soup', category: 'Soup', subcategory: null },
+  ];
+  assert.deepEqual(pickRecipes(rs, 'chicken').map((r) => r.id), [4, 3, 1, 2]);
+  assert.deepEqual(pickRecipes(rs, '  soup ').map((r) => r.id), [1, 5]);
+  assert.deepEqual(pickRecipes(rs, 'poultry roast').map((r) => r.id), [2]);
+  assert.deepEqual(pickRecipes(rs, '').map((r) => r.id), [4, 3, 1, 2, 5]);
+  assert.deepEqual(pickRecipes(rs, 'lasagna'), []);
+  assert.equal(rs[0].id, 1);
 });

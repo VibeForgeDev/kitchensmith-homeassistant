@@ -90,6 +90,7 @@ A row's or item's id is sent as `item_id` (`id` is the websocket message's own).
 | `kitchensmith/shopping/add_week` | | `{week_of, meals}` (meals = how many planned meals were added) |
 | `kitchensmith/shopping/add_recipe` | `recipe_id`, `servings?` | `{}` |
 | `kitchensmith/shopping/clear` | | `{}` |
+| `kitchensmith/meals/add` | `date` ("YYYY-MM-DD"), `slot` (Breakfast, Lunch or Dinner), `recipe_id`, `servings?` | `{status: "added" \| "already_planned", date, slot}`; the recipe joins whatever the slot holds, and the meals refresh instead of the lists. KitchenSmith 2.0.9 or later: an older PC answers `bad_request` with "KitchenSmith on the PC is too old for this. ..." |
 | `kitchensmith/pantry/add` | `name`, `aisle?` | `{status: "added" \| "already_there", item}` |
 | `kitchensmith/pantry/update` | `item_id`, any of `on_hand`, `aisle`, `added_on` ("YYYY-MM-DD" or null), `exact_match` | `{item}` |
 | `kitchensmith/pantry/remove` | `item_id` | `{}` |

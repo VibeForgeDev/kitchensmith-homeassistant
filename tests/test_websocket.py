@@ -1,5 +1,8 @@
 """The panel's and cards' commands (docs/WEBSOCKET.md)."""
 
+from datetime import date
+
+from custom_components.kitchensmith.api import OLDER_PC
 from custom_components.kitchensmith.const import DOMAIN
 from homeassistant.core import HomeAssistant
 
@@ -76,6 +79,32 @@ async def test_shopping_writes(hass: HomeAssistant, loaded, hass_ws_client, fake
     assert (await _call(ws, type="kitchensmith/shopping/clear"))["success"]
     assert fake_pc.shopping == []
     assert hass.states.get("sensor.kitchensmith_shopping_to_buy").state == "0"
+
+
+async def test_planning_a_meal(hass: HomeAssistant, loaded, hass_ws_client, fake_pc):
+    ws = await hass_ws_client(hass)
+    added = await _call(ws, type="kitchensmith/meals/add", date="2026-12-19", slot="Lunch", recipe_id=4, servings="2")
+    assert added["result"] == {"status": "added", "date": "2026-12-19", "slot": "Lunch"}
+    assert fake_pc.calls[-2][:3] == ("POST", "/meals", {"date": "2026-12-19", "slot": "Lunch", "recipe_id": 4, "servings": "2"})
+    # The meals are read again at once, so the cards show it.
+    today = next(d for d in loaded.runtime_data.meals.data["days"] if d["is_today"])
+    assert [s["slot"] for s in today["slots"]] == ["Breakfast", "Lunch", "Dinner"]
+
+    again = await _call(ws, type="kitchensmith/meals/add", date="2026-12-19", slot="Lunch", recipe_id=4)
+    assert again["result"]["status"] == "already_planned"
+    gone = await _call(ws, type="kitchensmith/meals/add", date="2026-12-19", slot="Lunch", recipe_id=99)
+    assert gone["error"]["code"] == "not_found"
+    for bad in ({"slot": "Brunch"}, {"date": "12/19/2026"}, {"recipe_id": 0}):
+        refused = await _call(ws, **{"type": "kitchensmith/meals/add", "date": "2026-12-20", "slot": "Dinner", "recipe_id": 1, **bad})
+        assert refused["success"] is False, bad
+    assert "Dinner" not in fake_pc.plan[date(2026, 12, 20)]
+
+    # A PC before 2.0.9 has no such request: a sentence saying to update it, not "isn't answering".
+    fake_pc.plans_meals = False
+    old = await _call(ws, type="kitchensmith/meals/add", date="2026-12-20", slot="Dinner", recipe_id=1)
+    assert old["error"] == {"code": "bad_request", "message": OLDER_PC}
+    assert loaded.runtime_data.connected
+
 
 
 async def test_pantry_writes(hass: HomeAssistant, loaded, hass_ws_client, fake_pc):

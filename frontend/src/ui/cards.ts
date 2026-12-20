@@ -4,8 +4,8 @@ import { storeFor, type KsStore } from '../store';
 import { baseStyles } from './styles';
 import { define } from './define';
 import { clamp, SLOT_ORDER, todaySlots } from '../logic/meals';
-import { panelTabUrl } from '../logic/links';
 import { openRecipe } from './recipe-view';
+import { openPlanMeal } from './plan-meal';
 import type { PlannedRecipe } from '../types';
 import { isPantryShow } from '../logic/pantry';
 import { NO_DATA_YET, NOT_ANSWERING } from '../logic/text';
@@ -163,7 +163,7 @@ export class KsTodayCard extends KsCard {
 
 /**
  * Today's Breakfast, Lunch and Dinner side by side, small enough to sit among other cards: a recipe opens full screen
- * at the meal's servings, and an empty meal's + opens the panel's Recipes tab.
+ * at the meal's servings, and an empty meal's + searches the recipes and plans one there (KitchenSmith 2.0.9).
  */
 export class KsTodayCompactCard extends KsCard {
   static styles = [
@@ -187,6 +187,22 @@ export class KsTodayCompactCard extends KsCard {
         text-transform: uppercase;
         letter-spacing: 0.04em;
         padding: 2px 0 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        min-height: 28px;
+      }
+      .slot-name .more {
+        min-width: 32px;
+        min-height: 28px;
+        height: 28px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--ks-muted);
+        font-size: 20px;
+        line-height: 1;
       }
       .Breakfast {
         color: var(--ks-breakfast);
@@ -246,9 +262,8 @@ export class KsTodayCompactCard extends KsCard {
     if (this.store) openRecipe(this.store, r.id, r.planned_servings);
   }
 
-  private toRecipes(): void {
-    window.history.pushState(null, '', panelTabUrl('recipes', window.location.search));
-    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+  private plan(slot: string): void {
+    if (this.store) openPlanMeal(this.store, slot, this.store.meals ? this.store.meals.today : undefined);
   }
 
   protected body(store: KsStore) {
@@ -257,10 +272,15 @@ export class KsTodayCompactCard extends KsCard {
     return html`<div class="cols" style="--ks-cols:${cols.length}">
       ${cols.map(
         (c) => html`<div class="col">
-          <div class="slot-name ${c.slot}">${c.slot}</div>
+          <div class="slot-name ${c.slot}">
+            <span>${c.slot}</span>
+            ${c.recipes.length
+              ? html`<button class="more" aria-label=${'Plan another recipe for ' + c.slot.toLowerCase()} @click=${() => this.plan(c.slot)}>+</button>`
+              : nothing}
+          </div>
           ${c.recipes.length
             ? c.recipes.map((r) => html`<button class="recipe" title=${r.name} @click=${() => this.open(r)}>${r.name}</button>`)
-            : html`<button class="add" aria-label=${'Find a recipe for ' + c.slot.toLowerCase()} @click=${() => this.toRecipes()}>+</button>`}
+            : html`<button class="add" aria-label=${'Plan a recipe for ' + c.slot.toLowerCase()} @click=${() => this.plan(c.slot)}>+</button>`}
         </div>`,
       )}
     </div>`;

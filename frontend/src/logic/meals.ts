@@ -76,3 +76,18 @@ export function todaySlots(meals: Meals | null | undefined, slots: string[]): To
     return { slot: s, recipes: found ? found.recipes : [] };
   });
 }
+
+/** "YYYY-MM-DD" [days] after [iso] (or before, when negative), counted in whole calendar days. */
+export function addDays(iso: string, days: number): string {
+  const p = iso.split('-').map((x) => parseInt(x, 10));
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + days));
+  const m = d.getUTCMonth() + 1;
+  const day = d.getUTCDate();
+  return d.getUTCFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+
+/** Whether [text] is a real calendar date written "YYYY-MM-DD". */
+export function isDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  return addDays(text, 0) === text;
+}
