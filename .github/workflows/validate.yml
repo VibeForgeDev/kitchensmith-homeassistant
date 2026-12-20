@@ -20,7 +20,8 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands
+          # All rights reserved (owner, 2026-12-19): HACS wants an open-source licence only for its default store.
+          ignore: brands license
 
   tests:
     runs-on: ubuntu-latest
