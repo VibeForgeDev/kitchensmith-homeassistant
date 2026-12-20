@@ -3,9 +3,12 @@ import type { Hass } from '../types';
 import { storeFor, type KsStore } from '../store';
 import { baseStyles } from './styles';
 import { define } from './define';
-import { clamp, SLOT_ORDER } from '../logic/meals';
+import { clamp, SLOT_ORDER, todaySlots } from '../logic/meals';
+import { panelTabUrl } from '../logic/links';
+import { openRecipe } from './recipe-view';
+import type { PlannedRecipe } from '../types';
 import { isPantryShow } from '../logic/pantry';
-import { NOT_ANSWERING } from '../logic/text';
+import { NO_DATA_YET, NOT_ANSWERING } from '../logic/text';
 import './meals-view';
 import './recipes-view';
 import './shopping-view';
@@ -135,7 +138,7 @@ export class KsMealsCard extends KsCard {
       .daysBack=${clamp(c.days_back, 0, 2, 2)}
       .daysAhead=${clamp(c.days_ahead, 0, 7, 7)}
       .slots=${slotsOf(c)}
-      .photos=${c.photos === 'all' || c.photos === 'none' ? c.photos : 'today'}
+      .photos=${c.photos === 'today' || c.photos === 'none' ? c.photos : 'all'}
     ></ks-meals-view>`;
   }
 }
@@ -155,6 +158,112 @@ export class KsTodayCard extends KsCard {
   }
   protected body(store: KsStore) {
     return html`<ks-meals-view .store=${store} .todayOnly=${true} .photos=${'all'} .slots=${slotsOf(this.config)}></ks-meals-view>`;
+  }
+}
+
+/**
+ * Today's Breakfast, Lunch and Dinner side by side, small enough to sit among other cards: a recipe opens full screen
+ * at the meal's servings, and an empty meal's + opens the panel's Recipes tab.
+ */
+export class KsTodayCompactCard extends KsCard {
+  static styles = [
+    ...KsCard.styles,
+    css`
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(var(--ks-cols, 3), minmax(0, 1fr));
+        gap: 8px;
+        padding: 6px 12px 12px;
+      }
+      .col {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .slot-name {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 2px 0 4px;
+      }
+      .Breakfast {
+        color: var(--ks-breakfast);
+      }
+      .Lunch {
+        color: var(--ks-lunch);
+      }
+      .Dinner {
+        color: var(--ks-dinner);
+      }
+      .recipe {
+        border: none;
+        background: transparent;
+        padding: 4px 0;
+        min-height: 36px;
+        text-align: left;
+        font-size: 15px;
+        color: var(--ks-text);
+        line-height: 1.25;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      .add {
+        width: 44px;
+        height: 36px;
+        border: 1px dashed var(--ks-line);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ks-muted);
+        font-size: 22px;
+        line-height: 1;
+        padding: 0;
+      }
+    `,
+  ];
+
+  static getStubConfig(): CardConfig {
+    return { type: 'custom:kitchensmith-today-compact-card' };
+  }
+  static getConfigElement(): HTMLElement {
+    return document.createElement('kitchensmith-today-compact-card-editor');
+  }
+  protected defaultTitle(): string {
+    return 'Today';
+  }
+  getCardSize(): number {
+    return 2;
+  }
+  getGridOptions(): { columns: number; min_columns: number } {
+    return { columns: 6, min_columns: 4 };
+  }
+
+  private open(r: PlannedRecipe): void {
+    if (this.store) openRecipe(this.store, r.id, r.planned_servings);
+  }
+
+  private toRecipes(): void {
+    window.history.pushState(null, '', panelTabUrl('recipes', window.location.search));
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+  }
+
+  protected body(store: KsStore) {
+    if (!store.meals) return html`<div class="empty">${store.connected ? 'Loading meals...' : NO_DATA_YET}</div>`;
+    const cols = todaySlots(store.meals, slotsOf(this.config));
+    return html`<div class="cols" style="--ks-cols:${cols.length}">
+      ${cols.map(
+        (c) => html`<div class="col">
+          <div class="slot-name ${c.slot}">${c.slot}</div>
+          ${c.recipes.length
+            ? c.recipes.map((r) => html`<button class="recipe" title=${r.name} @click=${() => this.open(r)}>${r.name}</button>`)
+            : html`<button class="add" aria-label=${'Find a recipe for ' + c.slot.toLowerCase()} @click=${() => this.toRecipes()}>+</button>`}
+        </div>`,
+      )}
+    </div>`;
   }
 }
 
@@ -333,16 +442,20 @@ class KsMealsCardEditor extends KsCardEditor {
       label: 'Photos',
       kind: 'select',
       options: [
-        ['today', "Today's only"],
         ['all', 'Every day'],
+        ['today', "Today's only"],
         ['none', 'None'],
       ],
-      fallback: 'today',
+      fallback: 'all',
     },
   ];
 }
 
 class KsTodayCardEditor extends KsCardEditor {
+  protected fields: Field[] = [{ key: 'slots', label: 'Meals', kind: 'slots' }];
+}
+
+class KsTodayCompactCardEditor extends KsCardEditor {
   protected fields: Field[] = [{ key: 'slots', label: 'Meals', kind: 'slots' }];
 }
 
@@ -376,6 +489,7 @@ class KsPantryCardEditor extends KsCardEditor {
 export const CARDS: Array<{ type: string; name: string; description: string; card: CustomElementConstructor; editor: CustomElementConstructor }> = [
   { type: 'kitchensmith-meals-card', name: 'KitchenSmith meals', description: 'Planned meals, 2 days back to 7 ahead; a tap opens the recipe.', card: KsMealsCard, editor: KsMealsCardEditor },
   { type: 'kitchensmith-today-card', name: 'KitchenSmith today', description: "Today's meals, large, with photos.", card: KsTodayCard, editor: KsTodayCardEditor },
+  { type: 'kitchensmith-today-compact-card', name: 'KitchenSmith today (compact)', description: "Today's breakfast, lunch and dinner in one small card; a tap opens the recipe, + opens Recipes.", card: KsTodayCompactCard, editor: KsTodayCompactCardEditor },
   { type: 'kitchensmith-recipes-card', name: 'KitchenSmith recipes', description: 'Browse the recipe library by category.', card: KsRecipesCard, editor: KsRecipesCardEditor },
   { type: 'kitchensmith-shopping-card', name: 'KitchenSmith shopping list', description: 'The shopping list, with add, check, edit and more.', card: KsShoppingCard, editor: KsShoppingCardEditor },
   { type: 'kitchensmith-pantry-card', name: 'KitchenSmith pantry', description: 'The pantry: on hand, out, add and edit.', card: KsPantryCard, editor: KsPantryCardEditor },

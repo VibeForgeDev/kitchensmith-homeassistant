@@ -1,4 +1,4 @@
-import type { Day, Meals, Slot } from '../types';
+import type { Day, Meals, PlannedRecipe, Slot } from '../types';
 
 export const SLOT_ORDER = ['Breakfast', 'Lunch', 'Dinner'];
 
@@ -57,4 +57,22 @@ export function localDate(now: Date = new Date()): string {
   const m = now.getMonth() + 1;
   const d = now.getDate();
   return now.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (d < 10 ? '0' : '') + d;
+}
+
+export interface TodaySlot {
+  slot: string;
+  recipes: PlannedRecipe[];
+}
+
+/**
+ * The compact today card's columns: Breakfast, Lunch and Dinner (or only the chosen ones), always all of them and in
+ * that order, each with today's recipes or none.
+ */
+export function todaySlots(meals: Meals | null | undefined, slots: string[]): TodaySlot[] {
+  const chosen = SLOT_ORDER.filter((s) => !slots.length || slots.indexOf(s) >= 0);
+  const day = meals ? meals.days.find((d) => d.date === meals.today) : undefined;
+  return chosen.map((s) => {
+    const found = day ? day.slots.find((x) => x.slot === s) : undefined;
+    return { slot: s, recipes: found ? found.recipes : [] };
+  });
 }

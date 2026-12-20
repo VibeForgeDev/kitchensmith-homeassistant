@@ -4,6 +4,7 @@ import { storeFor, type KsStore } from '../store';
 import { baseStyles } from './styles';
 import { define } from './define';
 import { isKiosk, sidebarChange } from '../logic/kiosk';
+import { tabFromSearch, withoutTab } from '../logic/links';
 
 const KIOSK_HID_KEY = 'kitchensmith-kiosk-hid-sidebar';
 import { NOT_ANSWERING } from '../logic/text';
@@ -137,8 +138,21 @@ export class KitchenSmithPanel extends LitElement {
     this.tab = TABS.some(([t]) => t === saved) ? (saved as Tab) : 'meals';
   }
 
+  /** `?tab=recipes` (a card's +) opens that tab and is then taken out of the address, leaving `?kiosk` as it was. */
+  private tabFromAddress(): void {
+    const asked = tabFromSearch(window.location.search);
+    if (!asked) return;
+    this.pick(asked);
+    try {
+      window.history.replaceState(window.history.state, '', window.location.pathname + withoutTab(window.location.search) + window.location.hash);
+    } catch (e) {
+      // The tab is open; the address just keeps its ?tab=.
+    }
+  }
+
   connectedCallback(): void {
     super.connectedCallback();
+    this.tabFromAddress();
     this.kiosk = isKiosk(window.location.search);
     let hid = false;
     try {
@@ -167,6 +181,7 @@ export class KitchenSmithPanel extends LitElement {
 
   protected willUpdate(changed: Map<PropertyKey, unknown>): void {
     if (changed.has('hass') || changed.has('panel')) this.attach();
+    if (changed.has('route')) this.tabFromAddress();
     const themes = this.hass && this.hass.themes;
     this.toggleAttribute('dark', !!(themes && themes.darkMode));
   }
@@ -226,7 +241,7 @@ export class KitchenSmithPanel extends LitElement {
       case 'pantry':
         return html`<ks-pantry-view fill .store=${store}></ks-pantry-view>`;
       default:
-        return html`<div class="scroll"><ks-meals-view .store=${store} .columns=${!this.narrow}></ks-meals-view></div>`;
+        return html`<div class="scroll"><ks-meals-view .store=${store} .photos=${'all'}></ks-meals-view></div>`;
     }
   }
 }

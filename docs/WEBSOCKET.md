@@ -39,7 +39,8 @@ Only slots with something planned are listed, in the order Breakfast, Lunch, Din
 nothing planned has `"slots": []`.
 
 `kitchensmith/recipes` -> `{count, categories: ["Breakfast", ..., "Uncategorized"], recipes: [{id, name, category,
-subcategory}]}` (category and subcategory may be null; null category counts as "Uncategorized").
+subcategory, thumb}]}` (category and subcategory may be null; null category counts as "Uncategorized"). `thumb` is a
+signed thumbnail URL for every recipe, since the PC's list doesn't say which have a photo: one without answers 404.
 
 `kitchensmith/recipe` `{recipe_id, servings?: "6"}` -> RECIPE.
 

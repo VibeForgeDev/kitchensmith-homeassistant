@@ -4,12 +4,14 @@ import { KsView } from './base';
 import { baseStyles } from './styles';
 import { define } from './define';
 import { openRecipe } from './recipe-view';
-import { dayTone, shortDate, windowDays } from '../logic/meals';
+import { dayTone, shortDate, SLOT_ORDER, windowDays } from '../logic/meals';
+import { thumb } from './thumb';
 import { NO_DATA_YET, NOTHING_PLANNED } from '../logic/text';
 
 /**
- * Planned meals (spec 3.1, "Meals tab"): each day's Breakfast, Lunch and Dinner, past days dimmed, today marked with
- * photos. A tap opens the recipe at the meal's servings. Read-only.
+ * Planned meals (spec 3.1, "Meals tab"; layout 4, owner 2026-12-20): one row per day under Breakfast, Lunch and Dinner
+ * columns, each recipe with its photo, past days dimmed and today marked. Narrower than [AGENDA_MIN_WIDTH] it falls back
+ * to one day under another. A tap opens the recipe at the meal's servings. Read-only.
  */
 export class KsMealsView extends KsView {
   static properties = {
@@ -18,8 +20,8 @@ export class KsMealsView extends KsView {
     daysAhead: { attribute: false },
     slots: { attribute: false },
     photos: { attribute: false },
-    columns: { attribute: false },
     todayOnly: { attribute: false },
+    wide: { state: true },
   };
 
   declare daysBack: number;
@@ -27,8 +29,8 @@ export class KsMealsView extends KsView {
   declare slots: string[];
   /** Photos: "today" (the default), "all" or "none". */
   declare photos: string;
-  /** Two columns of days on a wide screen. */
-  declare columns: boolean;
+  /** Wide enough for the agenda's columns. */
+  declare wide: boolean;
   /** The today card: one day, large. */
   declare todayOnly: boolean;
 
@@ -41,9 +43,67 @@ export class KsMealsView extends KsView {
       .days {
         padding: 6px 8px;
       }
-      .days.two {
-        column-count: 2;
-        column-gap: 12px;
+      .agenda {
+        padding: 4px 8px 8px;
+      }
+      .arow {
+        display: grid;
+        grid-template-columns: 104px repeat(var(--ks-cols, 3), minmax(0, 1fr));
+        gap: 10px;
+        align-items: start;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--ks-line);
+      }
+      .arow.head {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+      .arow.past {
+        opacity: 0.55;
+      }
+      .arow.today {
+        background: var(--ks-accent-tint);
+        border-radius: 10px;
+        border-bottom: none;
+        margin: 2px 0;
+      }
+      .adate {
+        font-weight: 600;
+        font-size: 14px;
+        padding-top: 10px;
+      }
+      .today .adate {
+        color: var(--ks-accent);
+      }
+      .head .slot-name {
+        padding-top: 0;
+      }
+      .cell {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-height: 40px;
+      }
+      .arecipe {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: none;
+        background: transparent;
+        padding: 0;
+        min-height: 44px;
+        text-align: left;
+        font-size: 15px;
+        line-height: 1.25;
+      }
+      .arecipe span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
       }
       .day {
         display: flex;
@@ -179,8 +239,28 @@ export class KsMealsView extends KsView {
     this.daysAhead = 7;
     this.slots = [];
     this.photos = 'today';
-    this.columns = false;
     this.todayOnly = false;
+    this.wide = true;
+  }
+
+  private ro: ResizeObserver | null = null;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.ro = new ResizeObserver((entries) => {
+        const w = entries[0] ? entries[0].contentRect.width : 1000;
+        const wide = w >= AGENDA_MIN_WIDTH;
+        if (wide !== this.wide) this.wide = wide;
+      });
+      this.ro.observe(this);
+    }
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.ro) this.ro.disconnect();
+    this.ro = null;
   }
 
   private open(r: PlannedRecipe): void {
@@ -194,8 +274,37 @@ export class KsMealsView extends KsView {
     const ahead = this.todayOnly ? 0 : this.daysAhead;
     const days = windowDays(store.meals, { daysBack: back, daysAhead: ahead, slots: this.slots });
     if (!days.length) return html`<div class="empty">${NOTHING_PLANNED}</div>`;
-    return html`<div class="days ${this.columns && days.length > 4 ? 'two' : ''} ${this.todayOnly ? 'big' : ''}">
-      ${days.map((d) => this.renderDay(d, store.meals!.today))}
+    const today = store.meals.today;
+    if (!this.todayOnly && this.wide) return this.renderAgenda(days, today);
+    return html`<div class="days ${this.todayOnly ? 'big' : ''}">${days.map((d) => this.renderDay(d, today))}</div>`;
+  }
+
+  private renderAgenda(days: Day[], today: string) {
+    const cols = SLOT_ORDER.filter((s) => !this.slots.length || this.slots.indexOf(s) >= 0);
+    return html`<div class="agenda" style="--ks-cols:${cols.length}">
+      <div class="arow head">
+        <span></span>
+        ${cols.map((c) => html`<span class="slot-name ${c}">${c}</span>`)}
+      </div>
+      ${days.map((d) => {
+        const tone = dayTone(d, today);
+        const showPhotos = this.photos === 'all' || (this.photos !== 'none' && tone === 'today');
+        return html`<div class="arow ${tone}">
+          <div class="adate">${tone === 'today' ? html`<span class="today-mark">Today</span>` : nothing}${shortDate(d.date)}</div>
+          ${cols.map((c) => {
+            const slot = d.slots.find((s) => s.slot === c);
+            return html`<div class="cell">
+              ${slot
+                ? slot.recipes.map(
+                    (r) => html`<button class="arecipe" title=${r.name} @click=${() => this.open(r)}>
+                      ${showPhotos ? thumb(r.thumb) : nothing}<span>${r.name}</span>
+                    </button>`,
+                  )
+                : nothing}
+            </div>`;
+          })}
+        </div>`;
+      })}
     </div>`;
   }
 
@@ -212,7 +321,7 @@ export class KsMealsView extends KsView {
                 <div class="recipes">
                   ${s.recipes.map(
                     (r) => html`<button class="recipe" @click=${() => this.open(r)}>
-                      ${showPhotos && r.thumb ? html`<img src=${r.thumb} alt="" loading="lazy" />` : nothing}
+                      ${showPhotos && r.thumb ? thumb(r.thumb) : nothing}
                       <span>${r.name}</span>
                     </button>`,
                   )}
@@ -224,5 +333,8 @@ export class KsMealsView extends KsView {
     </div>`;
   }
 }
+
+/** Below this width (px) the Meals view stacks one day under another instead of its columns. */
+export const AGENDA_MIN_WIDTH = 560;
 
 define('ks-meals-view', KsMealsView);

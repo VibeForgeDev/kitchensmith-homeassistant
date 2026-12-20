@@ -18,6 +18,8 @@ async def test_no_photo_or_a_bad_path_is_404(hass: HomeAssistant, loaded, hass_c
     for path in (f"{loaded.entry_id}/3", f"{loaded.entry_id}/abc", f"{loaded.entry_id}/2/big", "no-entry/2"):
         resp = await client.get(f"/api/kitchensmith/photo/{path}")
         assert resp.status == 404, path
+    resp = await client.get(f"/api/kitchensmith/photo/{loaded.entry_id}/3/thumb")
+    assert resp.headers["Cache-Control"] == "private, max-age=600"
 
 
 async def test_a_signed_url_works_without_signing_in(hass: HomeAssistant, loaded, hass_ws_client, hass_client_no_auth):

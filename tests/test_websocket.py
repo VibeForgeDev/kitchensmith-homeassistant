@@ -29,7 +29,9 @@ async def test_reads(hass: HomeAssistant, loaded, hass_ws_client, fake_pc):
 
     recipes = (await _call(ws, type="kitchensmith/recipes"))["result"]
     assert recipes["count"] == 4
-    assert set(recipes["recipes"][0]) == {"id", "name", "category", "subcategory"}
+    assert set(recipes["recipes"][0]) == {"id", "name", "category", "subcategory", "thumb"}
+    beans_row = next(r for r in recipes["recipes"] if r["name"] == "Green Beans")
+    assert beans_row["thumb"].startswith(f"/api/kitchensmith/photo/{loaded.entry_id}/3/thumb?authSig=")
 
     recipe = (await _call(ws, type="kitchensmith/recipe", recipe_id=2, servings="8"))["result"]
     assert (recipe["name"], recipe["servings"]) == ("Roast Chicken", "8")

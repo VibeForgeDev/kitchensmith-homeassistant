@@ -32,7 +32,8 @@ class PhotoView(HomeAssistantView):
         try:
             body = await runtime.api.photo(int(recipe_id), thumb=size == "thumb")
         except NotFound:
-            return web.Response(status=HTTPStatus.NOT_FOUND)
+            # Kept a while, so a recipe list scrolled again doesn't ask the PC for every missing photo.
+            return web.Response(status=HTTPStatus.NOT_FOUND, headers={"Cache-Control": "private, max-age=600"})
         except KitchenSmithError:
             return web.Response(status=HTTPStatus.BAD_GATEWAY)
         return web.Response(

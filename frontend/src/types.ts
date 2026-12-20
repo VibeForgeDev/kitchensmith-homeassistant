@@ -62,6 +62,8 @@ export interface RecipeSummary {
   name: string;
   category: string | null;
   subcategory: string | null;
+  /** A signed thumbnail URL; 404 when the recipe has no photo. */
+  thumb?: string;
 }
 
 export interface RecipeList {

@@ -2,6 +2,7 @@ import { css, html, nothing } from 'lit';
 import { KsView } from './base';
 import { baseStyles } from './styles';
 import { define } from './define';
+import { thumb } from './thumb';
 import { openRecipe } from './recipe-view';
 import { categoriesOf, recipeRows } from '../logic/recipes';
 import { errorMessage } from '../logic/text';
@@ -109,14 +110,20 @@ export class KsRecipesView extends KsView {
         padding: 12px 8px 2px;
       }
       .row {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: 12px;
         width: 100%;
+        min-height: 56px;
         border: none;
         border-bottom: 1px solid var(--ks-line);
         border-radius: 0;
         background: transparent;
         text-align: left;
-        padding: 0 8px 0 20px;
+        padding: 6px 8px 6px 12px;
+      }
+      .row .name {
+        min-width: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -220,9 +227,12 @@ export class KsRecipesView extends KsView {
                 r.kind === 'heading'
                   ? html`<div class="heading">${r.label}</div>`
                   : html`<button class="row" @click=${() => store && r.recipe && openRecipe(store, r.recipe.id)}>
-                      ${r.recipe && r.recipe.subcategory
-                        ? html`<span class="sub">${r.recipe.subcategory} /</span> ${r.recipe.name}`
-                        : r.label}
+                      ${thumb(r.recipe ? r.recipe.thumb : undefined)}
+                      <span class="name"
+                        >${r.recipe && r.recipe.subcategory
+                          ? html`<span class="sub">${r.recipe.subcategory} /</span> ${r.recipe.name}`
+                          : r.label}</span
+                      >
                     </button>`,
               )
             : html`<div class="empty">No recipes match.</div>`}

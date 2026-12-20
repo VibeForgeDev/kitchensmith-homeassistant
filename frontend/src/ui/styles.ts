@@ -128,4 +128,19 @@ export const baseStyles = css`
     padding: 24px 12px;
     color: var(--ks-muted);
   }
+  .thumb {
+    flex: none;
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--ks-line);
+  }
+  .thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 `;

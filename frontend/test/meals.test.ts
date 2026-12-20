@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, dayTone, localDate, shortDate, sortSlots, windowDays } from '../src/logic/meals.ts';
-import type { Day, Meals, Slot } from '../src/types.ts';
+import { clamp, dayTone, localDate, shortDate, sortSlots, todaySlots, windowDays } from '../src/logic/meals.ts';
+import type { Day, Meals, PlannedRecipe, Slot } from '../src/types.ts';
 
 function slot(name: string): Slot {
   return { slot: name, names: '', recipes: [] };
@@ -52,4 +52,30 @@ test('numbers from a card config are clamped', () => {
 
 test('the local date pads month and day', () => {
   assert.equal(localDate(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
+});
+
+function planned(id: number, name: string): PlannedRecipe {
+  return { id, name, meal_id: id, planned_servings: null } as unknown as PlannedRecipe;
+}
+
+test("the compact today card always has Breakfast, Lunch and Dinner, empty when nothing is planned", () => {
+  const m: Meals = {
+    from: '2026-12-18',
+    to: '2026-12-20',
+    today: '2026-12-19',
+    days: [
+      day('2026-12-18', [{ slot: 'Lunch', names: '', recipes: [planned(9, 'Yesterday')] }]),
+      day('2026-12-19', [
+        { slot: 'Dinner', names: '', recipes: [planned(1, 'Roast Chicken'), planned(2, 'Green Beans')] },
+        { slot: 'Breakfast', names: '', recipes: [planned(3, 'Pancakes')] },
+        { slot: 'Snack', names: '', recipes: [planned(4, 'Popcorn')] },
+      ]),
+    ],
+  };
+  const all = todaySlots(m, []);
+  assert.deepEqual(all.map((s) => s.slot), ['Breakfast', 'Lunch', 'Dinner']);
+  assert.deepEqual(all.map((s) => s.recipes.map((r) => r.name)), [['Pancakes'], [], ['Roast Chicken', 'Green Beans']]);
+  assert.deepEqual(todaySlots(m, ['Dinner', 'Lunch']).map((s) => s.slot), ['Lunch', 'Dinner']);
+  assert.deepEqual(todaySlots({ ...m, today: '2026-12-25' }, []).map((s) => s.recipes.length), [0, 0, 0]);
+  assert.deepEqual(todaySlots(null, []).map((s) => s.recipes.length), [0, 0, 0]);
 });

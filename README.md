@@ -32,9 +32,10 @@ Updates come through HACS like any other download.
 
 **KitchenSmith** appears in the sidebar for every user (an admin can hide it per user). It has four tabs:
 
-- **Meals**: the 2 days before today, today and the 7 days after, by Breakfast, Lunch and Dinner. Tap a recipe to open
-  it full screen, scaled to that meal.
-- **Recipes**: the whole library by category, with search. Tap one to open it full screen.
+- **Meals**: the 2 days before today, today and the 7 days after, one row a day under Breakfast, Lunch and Dinner
+  columns, each recipe with its photo (on a phone, one day under another). Tap a recipe to open it full screen, scaled
+  to that meal.
+- **Recipes**: the whole library by category, with photos and search. Tap one to open it full screen.
 - **Shopping**: the list as the app groups it (by aisle, "Already in my kitchen" last). Add, check off, edit (name,
   amount, unit, aisle, From), need to buy, remove, add this week's meals, and clear the list.
 - **Pantry**: add, mark out or put back, edit (aisle, added date, exact match), and remove.
@@ -67,8 +68,9 @@ Every card is in the card picker under **KitchenSmith**, with a visual editor:
 
 | Card | Shows | Options |
 |---|---|---|
-| `custom:kitchensmith-meals-card` | The meals list | `days_back` (0-2), `days_ahead` (0-7), `slots`, `photos` |
+| `custom:kitchensmith-meals-card` | The meals list | `days_back` (0-2), `days_ahead` (0-7), `slots`, `photos` (`all`, `today`, `none`) |
 | `custom:kitchensmith-today-card` | Today's meals, large, with photos | `slots` |
+| `custom:kitchensmith-today-compact-card` | Today's Breakfast, Lunch and Dinner side by side in one small card: tap a recipe to open it, or an empty meal's **+** to open the panel's Recipes tab | `slots` |
 | `custom:kitchensmith-recipes-card` | The recipe browser | `category` |
 | `custom:kitchensmith-shopping-card` | The shopping list and its actions | `show_checked`, `compact` |
 | `custom:kitchensmith-pantry-card` | The pantry and its actions | `show` (`on_hand`, `out`, `all`) |
