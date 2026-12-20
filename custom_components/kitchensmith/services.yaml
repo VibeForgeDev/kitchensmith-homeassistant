@@ -1,0 +1,49 @@
+add_to_shopping:
+  fields:
+    name:
+      required: true
+      example: Milk
+      selector:
+        text:
+    amount:
+      example: "1"
+      selector:
+        text:
+    unit:
+      example: gal
+      selector:
+        text:
+    note:
+      example: For the pancakes
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: kitchensmith
+add_to_pantry:
+  fields:
+    name:
+      required: true
+      example: Flour
+      selector:
+        text:
+    aisle:
+      example: Baking
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: kitchensmith
+mark_pantry_out:
+  fields:
+    name:
+      required: true
+      example: Flour
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: kitchensmith

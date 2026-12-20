@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { clamp, dayTone, localDate, shortDate, sortSlots, windowDays } from '../src/logic/meals.ts';
+import type { Day, Meals, Slot } from '../src/types.ts';
+
+function slot(name: string): Slot {
+  return { slot: name, names: '', recipes: [] };
+}
+
+function day(date: string, slots: Slot[] = []): Day {
+  return { date, weekday: '', is_today: false, slots };
+}
+
+const meals: Meals = {
+  from: '2026-12-17',
+  to: '2026-12-26',
+  today: '2026-12-19',
+  days: ['17', '18', '19', '20', '21', '22', '23', '24', '25', '26'].map((d) =>
+    day('2026-12-' + d, [slot('Dinner'), slot('Snack'), slot('Breakfast')]),
+  ),
+};
+
+test('slots come Breakfast, Lunch, Dinner, then any other', () => {
+  assert.deepEqual(sortSlots([slot('Dinner'), slot('Snack'), slot('Lunch'), slot('Breakfast')]).map((s) => s.slot), ['Breakfast', 'Lunch', 'Dinner', 'Snack']);
+});
+
+test('days before today are past, after are future', () => {
+  assert.equal(dayTone(day('2026-12-18'), '2026-12-19'), 'past');
+  assert.equal(dayTone(day('2026-12-19'), '2026-12-19'), 'today');
+  assert.equal(dayTone(day('2026-12-20'), '2026-12-19'), 'future');
+});
+
+test('a card window takes days around today and only the chosen slots', () => {
+  const w = windowDays(meals, { daysBack: 1, daysAhead: 2, slots: ['Dinner'] });
+  assert.deepEqual(w.map((d) => d.date), ['2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21']);
+  assert.deepEqual(w[0].slots.map((s) => s.slot), ['Dinner']);
+  assert.equal(windowDays(meals, { daysBack: 0, daysAhead: 0, slots: [] }).length, 1);
+  assert.equal(windowDays(meals, { daysBack: 2, daysAhead: 7, slots: [] }).length, 10);
+  assert.deepEqual(windowDays(null, { daysBack: 2, daysAhead: 7, slots: [] }), []);
+});
+
+test('dates read like "Sat 19 Dec" in any time zone', () => {
+  assert.equal(shortDate('2026-12-19'), 'Sat 19 Dec');
+  assert.equal(shortDate('2027-01-01'), 'Fri 1 Jan');
+});
+
+test('numbers from a card config are clamped', () => {
+  assert.equal(clamp('5', 0, 2, 2), 2);
+  assert.equal(clamp(undefined, 0, 7, 7), 7);
+  assert.equal(clamp(-1, 0, 7, 7), 0);
+});
+
+test('the local date pads month and day', () => {
+  assert.equal(localDate(new Date(2027, 0, 5, 23, 59)), '2027-01-05');
+});

@@ -1,0 +1,14 @@
+{
+  "domain": "kitchensmith",
+  "name": "KitchenSmith",
+  "codeowners": ["@VibeForgeDev"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/VibeForgeDev/kitchensmith-homeassistant",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/VibeForgeDev/kitchensmith-homeassistant/issues",
+  "requirements": [],
+  "version": "0.1.0",
+  "zeroconf": ["_kitchensmith._tcp.local."]
+}

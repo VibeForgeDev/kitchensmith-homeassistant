@@ -1,0 +1,9 @@
+# The test environment: Home Assistant's own test harness on Linux (it doesn't run on Windows).
+#   docker build -f Dockerfile.test -t kitchensmith-ha-test .
+#   docker run --rm -v "${PWD}:/repo" kitchensmith-ha-test
+FROM python:3.14-slim
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libturbojpeg0 libpcap0.8 ffmpeg && rm -rf /var/lib/apt/lists/*
+COPY requirements_test.txt /tmp/requirements_test.txt
+RUN pip install --no-cache-dir -r /tmp/requirements_test.txt
+WORKDIR /repo
+CMD ["python", "-m", "pytest", "-q", "tests"]

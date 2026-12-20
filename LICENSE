@@ -1,0 +1,8 @@
+Copyright (c) 2026 VibeForgeDev. All rights reserved.
+
+KitchenSmith for Home Assistant, its source code, its builds and its documentation are proprietary. No part of
+them may be copied, modified, distributed or used to make other works without the written permission of
+VibeForgeDev. It may be installed through HACS and used with KitchenSmith by the households it was shared with.
+
+Third-party components keep their own licenses: Lit (BSD-3-Clause), bundled into
+custom_components/kitchensmith/frontend/kitchensmith.js.

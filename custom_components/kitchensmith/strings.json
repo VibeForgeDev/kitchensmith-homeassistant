@@ -1,0 +1,87 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "zeroconf_confirm": {
+        "title": "KitchenSmith found: {name}",
+        "description": "In KitchenSmith on {name}, open Settings, then \"Chrome extension, Alexa and Home Assistant\", and choose Connect Home Assistant (or Copy key if it's already connected). Paste the key here.",
+        "data": { "key": "Connection key" }
+      },
+      "user": {
+        "title": "Connect to KitchenSmith",
+        "description": "The household's main KitchenSmith PC, by its name or address, and the key from its Settings (\"Chrome extension, Alexa and Home Assistant\" > Connect Home Assistant).",
+        "data": { "host": "PC name or address", "port": "Port", "key": "Connection key" }
+      },
+      "reauth_confirm": {
+        "title": "KitchenSmith needs its key again",
+        "description": "The key on {name} was changed or removed. In KitchenSmith's Settings, copy the key (or choose Connect Home Assistant) and paste it here.",
+        "data": { "key": "Connection key" }
+      },
+      "reconfigure": {
+        "title": "Change the KitchenSmith PC's address",
+        "data": { "host": "PC name or address", "port": "Port" }
+      }
+    },
+    "error": {
+      "cannot_connect": "The PC didn't answer. Check that KitchenSmith is running on it, and that Windows allowed it on the network.",
+      "invalid_auth": "That isn't this PC's key. Copy it again from KitchenSmith's Settings.",
+      "not_set_up": "Home Assistant isn't connected on that PC yet: choose Connect Home Assistant in KitchenSmith's Settings first.",
+      "not_main_pc": "That PC isn't the household's main KitchenSmith PC. Use the main PC.",
+      "other_household": "That key belongs to a different KitchenSmith household."
+    },
+    "abort": {
+      "already_configured": "This KitchenSmith household is already set up.",
+      "not_main_pc": "That KitchenSmith PC isn't the household's main PC.",
+      "not_kitchensmith": "That isn't a KitchenSmith PC this version understands.",
+      "reauth_successful": "The new key works.",
+      "reconfigure_successful": "The new address works."
+    }
+  },
+  "entity": {
+    "binary_sensor": { "connected": { "name": "Connected" } },
+    "calendar": { "meals": { "name": "Meals" } },
+    "image": { "dinner": { "name": "Dinner" } },
+    "sensor": {
+      "today": { "name": "Today" },
+      "tomorrow": { "name": "Tomorrow" },
+      "shopping_to_buy": { "name": "Shopping to buy" }
+    },
+    "todo": { "shopping": { "name": "Shopping" } }
+  },
+  "issues": {
+    "not_main_pc": {
+      "title": "KitchenSmith's main PC has changed",
+      "description": "The PC at {host} says it isn't the household's main KitchenSmith PC any more. Home Assistant follows the new main PC by itself once it sees it on the network. If it doesn't, use Reconfigure on the KitchenSmith integration and give the main PC's name."
+    }
+  },
+  "services": {
+    "add_to_shopping": {
+      "name": "Add to the shopping list",
+      "description": "Adds an item to KitchenSmith's shopping list, merged as the app merges.",
+      "fields": {
+        "name": { "name": "Name", "description": "What to buy." },
+        "amount": { "name": "Amount", "description": "How much, for example 2 or 1/2." },
+        "unit": { "name": "Unit", "description": "For example lb or cup." },
+        "note": { "name": "From", "description": "A note shown as the row's From." },
+        "config_entry_id": { "name": "KitchenSmith", "description": "Which KitchenSmith, when there is more than one." }
+      }
+    },
+    "add_to_pantry": {
+      "name": "Add to the pantry",
+      "description": "Adds an item to KitchenSmith's pantry, stamped today.",
+      "fields": {
+        "name": { "name": "Name", "description": "The item." },
+        "aisle": { "name": "Aisle", "description": "Its aisle, for example Baking." },
+        "config_entry_id": { "name": "KitchenSmith", "description": "Which KitchenSmith, when there is more than one." }
+      }
+    },
+    "mark_pantry_out": {
+      "name": "Mark a pantry item out",
+      "description": "Marks a pantry item as out, by its name.",
+      "fields": {
+        "name": { "name": "Name", "description": "The pantry item's name." },
+        "config_entry_id": { "name": "KitchenSmith", "description": "Which KitchenSmith, when there is more than one." }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "kitchensmith-homeassistant-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The KitchenSmith panel, cards and dashboard strategy for Home Assistant (built into custom_components/kitchensmith/frontend/kitchensmith.js).",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "dev": "node dev/serve.mjs"
+  },
+  "dependencies": {
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

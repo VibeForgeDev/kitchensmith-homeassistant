@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KitchenSmith dev harness</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #fafafa; }
+      html.dark { --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --card-background-color: #1c1c1c;
+        --primary-background-color: #111111; --divider-color: rgba(225,225,225,0.12); background: #111; }
+      #root { height: 100%; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; padding: 12px; }
+      ha-card { display: block; background: var(--card-background-color, #fff); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // ?cards shows every card instead of the panel; ?offline, ?dark and ?kiosk do what they say.
+      import { fakeHass } from './fake-hass.js';
+      const q = new URLSearchParams(location.search);
+      if (!customElements.get('ha-card')) customElements.define('ha-card', class extends HTMLElement {});
+      if (q.has('dark')) document.documentElement.classList.add('dark');
+      window.addEventListener('hass-dock-sidebar', (e) => console.log('hass-dock-sidebar', JSON.stringify(e.detail)));
+      window.addEventListener('hass-toggle-menu', () => console.log('hass-toggle-menu'));
+      await import('../../custom_components/kitchensmith/frontend/kitchensmith.js');
+      const hass = fakeHass({ offline: q.has('offline'), dark: q.has('dark') });
+      window.fakeHass = hass;
+      const root = document.getElementById('root');
+      if (q.has('cards')) {
+        root.className = 'cards';
+        for (const c of window.customCards) {
+          const ctor = customElements.get(c.type);
+          const el = document.createElement(c.type);
+          el.setConfig(ctor.getStubConfig());
+          el.hass = hass;
+          root.appendChild(el);
+        }
+      } else {
+        const panel = document.createElement('kitchensmith-panel');
+        panel.hass = hass;
+        panel.narrow = window.innerWidth < 870;
+        panel.panel = { config: {} };
+        root.appendChild(panel);
+      }
+    </script>
+  </body>
+</html>
