@@ -63,6 +63,8 @@ class FakePc:
     """The PC's /api/ha/v1 as the integration sees it through KitchenSmithApi."""
 
     def __init__(self) -> None:
+        # KitchenSmith 2.0.8 and later say which recipes have a photo; False is an earlier PC.
+        self.list_has_photo = True
         self.key: str | None = KEY
         self.main = True
         self.up = True
@@ -143,7 +145,8 @@ class FakePc:
                 start = date.fromisoformat(params["start"]) if "start" in params else TODAY - timedelta(days=2)
                 return self.meals(start, int(params.get("days", 10)))
             if path == "/recipes":
-                rs = [{k: r[k] for k in ("id", "name", "category", "subcategory")} for r in self.recipes.values()]
+                keys = ("id", "name", "category", "subcategory") + (("has_photo",) if self.list_has_photo else ())
+                rs = [{k: r[k] for k in keys} for r in self.recipes.values()]
                 return {"count": len(rs), "categories": sorted({r["category"] or "Uncategorized" for r in rs}), "recipes": rs}
             if parts[0] == "recipes":
                 r = self.recipes.get(int(parts[1]))

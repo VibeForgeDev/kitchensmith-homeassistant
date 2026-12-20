@@ -29,9 +29,18 @@ async def test_reads(hass: HomeAssistant, loaded, hass_ws_client, fake_pc):
 
     recipes = (await _call(ws, type="kitchensmith/recipes"))["result"]
     assert recipes["count"] == 4
-    assert set(recipes["recipes"][0]) == {"id", "name", "category", "subcategory", "thumb"}
-    beans_row = next(r for r in recipes["recipes"] if r["name"] == "Green Beans")
+    rows = {r["name"]: r for r in recipes["recipes"]}
+    assert set(rows["Roast Chicken"]) == {"id", "name", "category", "subcategory", "has_photo", "thumb"}
+    assert rows["Roast Chicken"]["thumb"].startswith(f"/api/kitchensmith/photo/{loaded.entry_id}/2/thumb?authSig=")
+    assert "thumb" not in rows["Green Beans"]
+
+    # A PC before 2.0.8 doesn't say which have a photo: every recipe gets a thumb URL.
+    fake_pc.list_has_photo = False
+    loaded.runtime_data._recipes = None
+    old = (await _call(ws, type="kitchensmith/recipes"))["result"]
+    beans_row = next(r for r in old["recipes"] if r["name"] == "Green Beans")
     assert beans_row["thumb"].startswith(f"/api/kitchensmith/photo/{loaded.entry_id}/3/thumb?authSig=")
+    fake_pc.list_has_photo = True
 
     recipe = (await _call(ws, type="kitchensmith/recipe", recipe_id=2, servings="8"))["result"]
     assert (recipe["name"], recipe["servings"]) == ("Roast Chicken", "8")

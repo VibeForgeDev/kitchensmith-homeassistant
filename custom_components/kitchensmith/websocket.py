@@ -136,13 +136,15 @@ async def ws_meals(hass, connection, msg, entry):
 @_command({vol.Required("type"): "kitchensmith/recipes"})
 async def ws_recipes(hass, connection, msg, entry):
     data = await entry.runtime_data.recipes()
-    # The PC's list doesn't say which recipes have a photo (owner, 2026-12-19: names and categories only), so every
-    # recipe gets a signed thumb URL; one with no photo answers 404 and the list shows a plain tile.
+    # KitchenSmith 2.0.8 says which recipes have a photo, and only those get a signed thumb URL. An earlier PC doesn't
+    # say (no has_photo), so every recipe gets one; a recipe with no photo answers 404 and the list shows a plain tile.
     signed = functools.partial(
         async_sign_path, hass, expiration=PHOTO_URL_LIFETIME, refresh_token_id=connection.refresh_token_id
     )
     recipes = [
-        {**r, "thumb": signed(f"{PHOTO_URL}/{entry.entry_id}/{r['id']}/thumb")} if isinstance(r.get("id"), int) else r
+        {**r, "thumb": signed(f"{PHOTO_URL}/{entry.entry_id}/{r['id']}/thumb")}
+        if isinstance(r.get("id"), int) and r.get("has_photo", True) is not False
+        else r
         for r in data.get("recipes") or []
     ]
     return {**data, "recipes": recipes}

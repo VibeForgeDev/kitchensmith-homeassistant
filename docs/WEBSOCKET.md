@@ -40,7 +40,8 @@ nothing planned has `"slots": []`.
 
 `kitchensmith/recipes` -> `{count, categories: ["Breakfast", ..., "Uncategorized"], recipes: [{id, name, category,
 subcategory, thumb}]}` (category and subcategory may be null; null category counts as "Uncategorized"). `thumb` is a
-signed thumbnail URL for every recipe, since the PC's list doesn't say which have a photo: one without answers 404.
+signed thumbnail URL for each recipe with a photo (`has_photo`, KitchenSmith 2.0.8 or later); before 2.0.8 the PC
+doesn't say, so every recipe gets one and one without a photo answers 404.
 
 `kitchensmith/recipe` `{recipe_id, servings?: "6"}` -> RECIPE.
 
