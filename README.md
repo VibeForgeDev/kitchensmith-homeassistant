@@ -70,7 +70,7 @@ Every card is in the card picker under **KitchenSmith**, with a visual editor:
 |---|---|---|
 | `custom:kitchensmith-meals-card` | The meals list | `days_back` (0-2), `days_ahead` (0-7), `slots`, `photos` (`all`, `today`, `none`) |
 | `custom:kitchensmith-today-card` | Today's meals, large, with photos | `slots` |
-| `custom:kitchensmith-today-compact-card` | Today's Breakfast, Lunch and Dinner side by side in one small card: tap a recipe to open it, or a meal's **+** to search the recipes and plan one (any day, any meal; KitchenSmith 2.0.9 or later on the PC) | `slots` |
+| `custom:kitchensmith-today-compact-card` | Today's Breakfast, Lunch and Dinner side by side in one small card, each recipe with a small photo: tap a recipe to open it, or a meal's **+** to search the recipes and plan one (any day, any meal; KitchenSmith 2.0.9 or later on the PC) | `slots` |
 | `custom:kitchensmith-recipes-card` | The recipe browser | `category` |
 | `custom:kitchensmith-shopping-card` | The shopping list and its actions | `show_checked`, `compact` |
 | `custom:kitchensmith-pantry-card` | The pantry and its actions | `show` (`on_hand`, `out`, `all`) |

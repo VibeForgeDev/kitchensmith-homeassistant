@@ -6,6 +6,7 @@ import { define } from './define';
 import { clamp, SLOT_ORDER, todaySlots } from '../logic/meals';
 import { openRecipe } from './recipe-view';
 import { openPlanMeal } from './plan-meal';
+import { thumb } from './thumb';
 import type { PlannedRecipe } from '../types';
 import { isPantryShow } from '../logic/pantry';
 import { NO_DATA_YET, NOT_ANSWERING } from '../logic/text';
@@ -216,12 +217,22 @@ export class KsTodayCompactCard extends KsCard {
       .recipe {
         border: none;
         background: transparent;
-        padding: 4px 0;
-        min-height: 36px;
+        padding: 3px 0;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
         text-align: left;
         font-size: 15px;
         color: var(--ks-text);
         line-height: 1.25;
+      }
+      .recipe .thumb {
+        width: 36px;
+        height: 36px;
+      }
+      .recipe .name {
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         display: -webkit-box;
@@ -279,7 +290,12 @@ export class KsTodayCompactCard extends KsCard {
               : nothing}
           </div>
           ${c.recipes.length
-            ? c.recipes.map((r) => html`<button class="recipe" title=${r.name} @click=${() => this.open(r)}>${r.name}</button>`)
+            ? c.recipes.map(
+                (r) =>
+                  html`<button class="recipe" title=${r.name} @click=${() => this.open(r)}>
+                    ${thumb(r.has_photo ? r.thumb : undefined)}<span class="name">${r.name}</span>
+                  </button>`,
+              )
             : html`<button class="add" aria-label=${'Plan a recipe for ' + c.slot.toLowerCase()} @click=${() => this.plan(c.slot)}>+</button>`}
         </div>`,
       )}
@@ -509,7 +525,7 @@ class KsPantryCardEditor extends KsCardEditor {
 export const CARDS: Array<{ type: string; name: string; description: string; card: CustomElementConstructor; editor: CustomElementConstructor }> = [
   { type: 'kitchensmith-meals-card', name: 'KitchenSmith meals', description: 'Planned meals, 2 days back to 7 ahead; a tap opens the recipe.', card: KsMealsCard, editor: KsMealsCardEditor },
   { type: 'kitchensmith-today-card', name: 'KitchenSmith today', description: "Today's meals, large, with photos.", card: KsTodayCard, editor: KsTodayCardEditor },
-  { type: 'kitchensmith-today-compact-card', name: 'KitchenSmith today (compact)', description: "Today's breakfast, lunch and dinner in one small card; a tap opens the recipe, + opens Recipes.", card: KsTodayCompactCard, editor: KsTodayCompactCardEditor },
+  { type: 'kitchensmith-today-compact-card', name: 'KitchenSmith today (compact)', description: "Today's breakfast, lunch and dinner in one small card, with small photos; a tap opens the recipe, + plans a meal.", card: KsTodayCompactCard, editor: KsTodayCompactCardEditor },
   { type: 'kitchensmith-recipes-card', name: 'KitchenSmith recipes', description: 'Browse the recipe library by category.', card: KsRecipesCard, editor: KsRecipesCardEditor },
   { type: 'kitchensmith-shopping-card', name: 'KitchenSmith shopping list', description: 'The shopping list, with add, check, edit and more.', card: KsShoppingCard, editor: KsShoppingCardEditor },
   { type: 'kitchensmith-pantry-card', name: 'KitchenSmith pantry', description: 'The pantry: on hand, out, add and edit.', card: KsPantryCard, editor: KsPantryCardEditor },
