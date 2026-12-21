@@ -1,5 +1,8 @@
 # KitchenSmith for Home Assistant
 
+> [!TIP]
+> **Support KitchenSmith.** KitchenSmith is free. If it helps you, please consider a donation to support its development: [**Donate $20 on GitHub Sponsors**](https://github.com/sponsors/VibeForgeDev/sponsorships?sponsor=VibeForgeDev&frequency=one-time&amount=20) (one time; you can change the amount, or choose monthly).
+
 Your household's KitchenSmith meals, recipes, shopping list and pantry in Home Assistant: a **KitchenSmith** panel in
 the sidebar (made for a kitchen tablet in landscape), cards for your own dashboards, a ready-made dashboard, and
 entities for automations and Assist.
